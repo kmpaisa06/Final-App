@@ -11,8 +11,6 @@ export default function CreateAccount() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [dob, setDob] = useState('');
@@ -62,12 +60,12 @@ export default function CreateAccount() {
   ]);
 
   const handleNext = () => {
-    if (currentStep < 18) {
+    if (currentStep < 15) {
       setCurrentStep(currentStep + 1);
     } else {
       // Create account
       console.log('Account created!', { 
-        name, email, phone, password, 
+        name, password, 
         dob, gender, location,
         interests, personality, zodiac, lifestyle, relationshipIntent,
         photos, aboutMe, religion, education, showGender
@@ -88,38 +86,32 @@ export default function CreateAccount() {
       case 1:
         return name.trim().length > 0;
       case 2:
-        return email.trim().length > 0 && email.includes('@');
+        return password.trim().length >= 6 && password === confirmPassword;
       case 3:
-        return phone.trim().length >= 10;
-      case 4:
-        return password.trim().length >= 6;
-      case 5:
-        return password === confirmPassword;
-      case 6:
         return dob.trim().length > 0;
-      case 7:
+      case 4:
         return gender.trim().length > 0;
-      case 8:
+      case 5:
         return location.trim().length > 0;
-      case 9:
+      case 6:
         return interests.length >= 3 && interests.length <= 6;
-      case 10:
+      case 7:
         return personality.length >= 3;
-      case 11:
+      case 8:
         return zodiac.trim().length > 0;
-      case 12:
+      case 9:
         return lifestyle.smoking && lifestyle.drinking && lifestyle.fitness && lifestyle.food;
-      case 13:
+      case 10:
         return relationshipIntent.trim().length > 0;
-      case 14:
+      case 11:
         return photos.length >= 2;
-      case 15:
+      case 12:
         return true; // Profile prompts - can skip for now
-      case 16:
+      case 13:
         return true; // Religion is optional
-      case 17:
+      case 14:
         return true; // Education is optional
-      case 18:
+      case 15:
         return true; // Show gender toggle
       default:
         return true;
@@ -150,48 +142,9 @@ export default function CreateAccount() {
       case 2:
         return (
           <>
-            <Text style={styles.emoji}>📧</Text>
-            <Text style={styles.title}>What's your email?</Text>
-            <Text style={styles.subtitle}>We'll use this to verify your account</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>✉️</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your email"
-                placeholderTextColor="#999"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-          </>
-        );
-      case 3:
-        return (
-          <>
-            <Text style={styles.emoji}>📱</Text>
-            <Text style={styles.title}>Your phone number?</Text>
-            <Text style={styles.subtitle}>We'll send you a verification code</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>📞</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your phone"
-                placeholderTextColor="#999"
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-              />
-            </View>
-          </>
-        );
-      case 4:
-        return (
-          <>
             <Text style={styles.emoji}>🔒</Text>
-            <Text style={styles.title}>Create a password</Text>
-            <Text style={styles.subtitle}>Make it strong (min. 6 characters)</Text>
+            <Text style={styles.title}>Set your password</Text>
+            <Text style={styles.subtitle}>Enter and confirm your password (min. 6 characters)</Text>
             <View style={styles.inputWrapper}>
               <Text style={styles.inputIcon}>🔐</Text>
               <TextInput
@@ -207,15 +160,7 @@ export default function CreateAccount() {
             {password.length > 0 && password.length < 6 && (
               <Text style={styles.errorText}>Password must be at least 6 characters</Text>
             )}
-          </>
-        );
-      case 5:
-        return (
-          <>
-            <Text style={styles.emoji}>🔐</Text>
-            <Text style={styles.title}>Confirm password</Text>
-            <Text style={styles.subtitle}>Re-enter your password</Text>
-            <View style={styles.inputWrapper}>
+            <View style={[styles.inputWrapper, {marginTop: 16}]}> 
               <Text style={styles.inputIcon}>🔒</Text>
               <TextInput
                 style={styles.input}
@@ -232,7 +177,7 @@ export default function CreateAccount() {
             )}
           </>
         );
-      case 6:
+      case 3:
         return (
           <>
             <Text style={styles.emoji}>🎂</Text>
@@ -251,7 +196,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 7:
+      case 4:
         return (
           <>
             <Text style={styles.emoji}>⚧️</Text>
@@ -278,7 +223,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 8:
+      case 5:
         return (
           <>
             <Text style={styles.emoji}>📍</Text>
@@ -297,7 +242,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 9:
+      case 6:
         const interestOptions = [
           'Travel', 'Photography', 'Music', 'Movies', 'Reading', 'Writing',
           'Cooking', 'Fitness', 'Yoga', 'Dancing', 'Singing', 'Sports',
@@ -341,7 +286,7 @@ export default function CreateAccount() {
             <Text style={styles.counterText}>{interests.length}/6 selected</Text>
           </>
         );
-      case 10:
+      case 7:
         const personalityOptions = ['Funny', 'Romantic', 'Loyal', 'Adventurous', 'Introvert', 'Extrovert', 'Ambitious', 'Calm'];
         return (
           <>
@@ -375,7 +320,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 11:
+      case 8:
         const zodiacSigns = [
           { name: 'Aries', emoji: '♈' }, { name: 'Taurus', emoji: '♉' }, { name: 'Gemini', emoji: '♊' },
           { name: 'Cancer', emoji: '♋' }, { name: 'Leo', emoji: '♌' }, { name: 'Virgo', emoji: '♍' },
@@ -409,7 +354,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 12:
+      case 9:
         return (
           <>
             <Text style={styles.emoji}>🌿</Text>
@@ -507,7 +452,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 13:
+      case 10:
         const relationshipOptions = [
           'Long-term relationship', 'Short-term relationship', 'Casual dating', 'Friendship',
           'Marriage', 'Situationship', 'Open relationship', 'Travel buddy',
@@ -540,7 +485,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 14:
+      case 11:
         return (
           <>
             <Text style={styles.emoji}>📸</Text>
@@ -578,7 +523,7 @@ export default function CreateAccount() {
             <Text style={styles.photoHint}>Tap to {photos.length > 0 ? 'add/remove' : 'add'} photos</Text>
           </>
         );
-      case 15:
+      case 12:
         return (
           <>
             <Text style={styles.emoji}>📝</Text>
@@ -613,7 +558,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 16:
+      case 13:
         const religions = ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Jewish', 'Atheist', 'Agnostic', 'Spiritual', 'Other', 'Prefer not to say'];
         return (
           <>
@@ -641,7 +586,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 17:
+      case 14:
         return (
           <>
             <Text style={styles.emoji}>🎓</Text>
@@ -660,7 +605,7 @@ export default function CreateAccount() {
             </View>
           </>
         );
-      case 18:
+      case 15:
         return (
           <>
             <Text style={styles.emoji}>👁️</Text>
@@ -698,7 +643,7 @@ export default function CreateAccount() {
           <View style={styles.content}>
             {/* Progress Indicator */}
             <View style={styles.progressContainer}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((step) => (
+              {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map((step) => (
                 <View
                   key={step}
                   style={[
@@ -739,7 +684,7 @@ export default function CreateAccount() {
                   end={{ x: 1, y: 0 }}
                 >
                   <Text style={styles.nextButtonText}>
-                    {currentStep === 18 ? 'Create Account 💖' : 'Next →'}
+                    {currentStep === 15 ? 'Create Account 💖' : 'Next →'}
                   </Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -753,7 +698,7 @@ export default function CreateAccount() {
                   <Text style={styles.backLinkText}>← Back</Text>
                 </TouchableOpacity>
 
-                {currentStep < 18 && (
+                {currentStep < 15 && (
                   <TouchableOpacity 
                     style={styles.skipLink}
                     onPress={() => setCurrentStep(currentStep + 1)}
