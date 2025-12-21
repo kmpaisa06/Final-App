@@ -1,11 +1,20 @@
 import { Stack } from "expo-router";
+import SocketProvider from "../contexts/SocketContext";
+import { FilterProvider } from "../contexts/FilterContext";
+import { InAppNotificationProvider } from "../contexts/InAppNotificationContext";
 
 export default function RootLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-      }}
-    />
+    <SocketProvider>
+      <InAppNotificationProvider>
+        <FilterProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+            }}
+          />
+        </FilterProvider>
+      </InAppNotificationProvider>
+    </SocketProvider>
   );
 }

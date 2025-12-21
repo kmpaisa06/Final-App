@@ -1,800 +1,986 @@
-import { Text, View, StyleSheet, TextInput, TouchableOpacity, Dimensions, StatusBar, KeyboardAvoidingView, Platform, ScrollView, Modal } from "react-native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
 
+const API_BASE_URL = 'https://hearthub-dating-app-1.onrender.com';
 const { width, height } = Dimensions.get('window');
-const isSmallScreen = width < 375;
-const isMediumScreen = width >= 375 && width < 414;
+
+// Constants from website
+const INTERESTS = [
+  'Travel', 'Photography', 'Music', 'Movies', 'Reading', 'Cooking', 'Gaming',
+  'Art', 'Sports', 'Fitness', 'Yoga', 'Dancing', 'Singing', 'Writing',
+  'Fashion', 'Shopping', 'Coffee', 'Wine', 'Beer', 'Tea',
+  'Hiking', 'Camping', 'Swimming', 'Running', 'Cycling', 'Skiing',
+  'Surfing', 'Gym', 'Meditation', 'Hot Yoga', 'Pilates',
+  'Foodie', 'Sushi', 'Pizza', 'Vegan', 'Vegetarian',
+  'Netflix', 'Series', 'Anime', 'Cricket', 'Football', 'Basketball',
+  'Tennis', 'Badminton', 'Volleyball', 'Cars', 'Bikes', 'Technology',
+  'Coding', 'Startups', 'Entrepreneurship'
+];
+
+const RELATIONSHIP_INTENTS = [
+  { value: 'long_term_partner', label: 'Long term partner', emoji: '💑' },
+  { value: 'situationship', label: 'Situationship', emoji: '🤝' },
+  { value: 'casual_vibes', label: 'Casual vibes', emoji: '✨' },
+  { value: 'coffee_dates', label: 'Coffee dates', emoji: '☕' },
+  { value: 'romantic_vibes', label: 'Romantic vibes', emoji: '💕' },
+  { value: 'travel_buddy', label: 'Travel buddy', emoji: '✈️' },
+  { value: 'gym_partner', label: 'Gym partner', emoji: '💪' },
+  { value: 'foodie_friend', label: 'Foodie friend', emoji: '🍕' },
+  { value: 'movie_nights', label: 'Movie nights', emoji: '🎬' },
+  { value: 'adventure_partner', label: 'Adventure partner', emoji: '🏔️' },
+  { value: 'study_buddy', label: 'Study buddy', emoji: '📚' },
+  { value: 'party_friend', label: 'Party friend', emoji: '🎉' },
+  { value: 'serious_relationship', label: 'Serious relationship', emoji: '💍' },
+  { value: 'friendship_first', label: 'Friendship first', emoji: '👫' },
+  { value: 'open_to_everything', label: 'Open to everything', emoji: '🌈' },
+  { value: 'still_figuring_out', label: 'Still figuring out', emoji: '🤔' }
+];
+
+const PERSONALITY_TRAITS = [
+  { value: 'funny', label: 'Funny', emoji: '😂' },
+  { value: 'romantic', label: 'Romantic', emoji: '💕' },
+  { value: 'loyal', label: 'Loyal', emoji: '🤝' },
+  { value: 'adventurous', label: 'Adventurous', emoji: '🏔️' },
+  { value: 'introvert', label: 'Introvert', emoji: '📚' },
+  { value: 'extrovert', label: 'Extrovert', emoji: '🎉' },
+  { value: 'ambitious', label: 'Ambitious', emoji: '🎯' },
+  { value: 'calm', label: 'Calm', emoji: '🧘' }
+];
+
+const ZODIAC_SIGNS = [
+  { value: 'aries', label: 'Aries', emoji: '♈' },
+  { value: 'taurus', label: 'Taurus', emoji: '♉' },
+  { value: 'gemini', label: 'Gemini', emoji: '♊' },
+  { value: 'cancer', label: 'Cancer', emoji: '♋' },
+  { value: 'leo', label: 'Leo', emoji: '♌' },
+  { value: 'virgo', label: 'Virgo', emoji: '♍' },
+  { value: 'libra', label: 'Libra', emoji: '♎' },
+  { value: 'scorpio', label: 'Scorpio', emoji: '♏' },
+  { value: 'sagittarius', label: 'Sagittarius', emoji: '♐' },
+  { value: 'capricorn', label: 'Capricorn', emoji: '♑' },
+  { value: 'aquarius', label: 'Aquarius', emoji: '♒' },
+  { value: 'pisces', label: 'Pisces', emoji: '♓' }
+];
+
+const LIFESTYLE_OPTIONS = [
+  { value: 'smoke_never', label: 'Never smoke', emoji: '🚭' },
+  { value: 'smoke_social', label: 'Social smoker', emoji: '🚬' },
+  { value: 'smoke_regular', label: 'Regular smoker', emoji: '🚬' },
+  { value: 'drink_never', label: 'Never drink', emoji: '🚫' },
+  { value: 'drink_social', label: 'Social drinker', emoji: '🍺' },
+  { value: 'drink_regular', label: 'Regular drinker', emoji: '🍻' },
+  { value: 'gym_regular', label: 'Gym regular', emoji: '💪' },
+  { value: 'gym_sometimes', label: 'Gym sometimes', emoji: '🏃' },
+  { value: 'gym_never', label: 'No gym', emoji: '🛋️' },
+  { value: 'eat_veg', label: 'Vegetarian', emoji: '🥗' },
+  { value: 'eat_non_veg', label: 'Non-vegetarian', emoji: '🍖' },
+  { value: 'eat_vegan', label: 'Vegan', emoji: '🌱' }
+];
+
+const RELIGIONS = [
+  'Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain',
+  'Jewish', 'Atheist', 'Agnostic', 'Spiritual', 'Other'
+];
 
 export default function CreateAccount() {
-  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  // Step 1: Name
   const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [dob, setDob] = useState('');
-  const [gender, setGender] = useState('');
-  const [location, setLocation] = useState('');
   
-  // New fields for remaining steps
-  const [interests, setInterests] = useState<string[]>([]);
-  const [personality, setPersonality] = useState<string[]>([]);
-  const [zodiac, setZodiac] = useState('');
-  const [lifestyle, setLifestyle] = useState({
-    smoking: '',
-    drinking: '',
-    fitness: '',
-    food: ''
-  });
-  const [relationshipIntent, setRelationshipIntent] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [aboutMe, setAboutMe] = useState('');
-  const [religion, setReligion] = useState('');
-  const [education, setEducation] = useState('');
+  // Step 2: Date of Birth
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [day, setDay] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  
+  // Step 6: Gender
+  const [gender, setGender] = useState('');
+  
+  // Step 7: Gender Interest
+  const [genderInterest, setGenderInterest] = useState('');
+  
+  // Step 8: Show Gender
   const [showGender, setShowGender] = useState(true);
   
-  const promptQuestions = [
-    "I'm looking for...",
-    "My ideal Sunday...",
-    "I'm weirdly attracted to...",
-    "The key to my heart is...",
-    "My love language is...",
-    "I'm known for...",
-    "A fun fact about me...",
-    "My guilty pleasure...",
-    "I spend too much time...",
-    "My simple pleasures...",
-  ];
+  // Step 9: Education
+  const [education, setEducation] = useState('');
   
-  // Profile prompts state
-  const [selectedPromptIndex, setSelectedPromptIndex] = useState<number | null>(null);
-  const [showPromptsModal, setShowPromptsModal] = useState(false);
-  const [showAnswerModal, setShowAnswerModal] = useState(false);
-  const [selectedPromptQuestion, setSelectedPromptQuestion] = useState('');
-  const [promptAnswer, setPromptAnswer] = useState('');
-  const [profilePrompts, setProfilePrompts] = useState<Array<{question: string, answer: string}>>([
-    {question: '', answer: ''},
-    {question: '', answer: ''},
-    {question: '', answer: ''}
-  ]);
+  // Step 10: Location
+  const [location, setLocation] = useState('');
+  
+  // Step 11: Height
+  const [heightFeet, setHeightFeet] = useState('');
+  const [heightInches, setHeightInches] = useState('');
+  
+  // Step 12: Relationship Intent
+  const [relationshipIntent, setRelationshipIntent] = useState<string[]>([]);
+  
+  // Step 13: Age Range
+  const [ageRangeMin, setAgeRangeMin] = useState('18');
+  const [ageRangeMax, setAgeRangeMax] = useState('35');
+  
+  // Step 14: Distance Range
+  const [distanceRangeMin, setDistanceRangeMin] = useState('0');
+  const [distanceRangeMax, setDistanceRangeMax] = useState('50');
+  
+  // Step 15: Height Preference Range
+  const [heightPrefMinFeet, setHeightPrefMinFeet] = useState('4');
+  const [heightPrefMinInches, setHeightPrefMinInches] = useState('0');
+  const [heightPrefMaxFeet, setHeightPrefMaxFeet] = useState('7');
+  const [heightPrefMaxInches, setHeightPrefMaxInches] = useState('0');
+  
+  // Step 16: Religion
+  const [religion, setReligion] = useState('');
+  const [customReligion, setCustomReligion] = useState('');
+  
+  // Step 17: Personality
+  const [personality, setPersonality] = useState<string[]>([]);
+  
+  // Step 18: Zodiac
+  const [zodiac, setZodiac] = useState('');
+  
+  // Step 19: Lifestyle
+  const [lifestyle, setLifestyle] = useState<string[]>([]);
+  
+  // Step 20: Interests
+  const [interests, setInterests] = useState<string[]>([]);
+  
+  // Step 18: Photos
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  const totalSteps = 18;
+
+  // Calculate zodiac from DOB
+  useEffect(() => {
+    if (day && month) {
+      const d = parseInt(day);
+      const m = parseInt(month);
+      
+      if (m === 3 && d >= 21 || m === 4 && d <= 19) setZodiac('aries');
+      else if (m === 4 && d >= 20 || m === 5 && d <= 20) setZodiac('taurus');
+      else if (m === 5 && d >= 21 || m === 6 && d <= 20) setZodiac('gemini');
+      else if (m === 6 && d >= 21 || m === 7 && d <= 22) setZodiac('cancer');
+      else if (m === 7 && d >= 23 || m === 8 && d <= 22) setZodiac('leo');
+      else if (m === 8 && d >= 23 || m === 9 && d <= 22) setZodiac('virgo');
+      else if (m === 9 && d >= 23 || m === 10 && d <= 22) setZodiac('libra');
+      else if (m === 10 && d >= 23 || m === 11 && d <= 21) setZodiac('scorpio');
+      else if (m === 11 && d >= 22 || m === 12 && d <= 21) setZodiac('sagittarius');
+      else if (m === 12 && d >= 22 || m === 1 && d <= 19) setZodiac('capricorn');
+      else if (m === 1 && d >= 20 || m === 2 && d <= 18) setZodiac('aquarius');
+      else if (m === 2 && d >= 19 || m === 3 && d <= 20) setZodiac('pisces');
+    }
+  }, [day, month]);
 
   const handleNext = () => {
-    if (currentStep < 15) {
+    if (currentStep < totalSteps) {
       setCurrentStep(currentStep + 1);
     } else {
-      // Create account
-      console.log('Account created!', { 
-        name, password, 
-        dob, gender, location,
-        interests, personality, zodiac, lifestyle, relationshipIntent,
-        photos, aboutMe, religion, education, showGender
-      });
+      handleSubmit();
+    }
+  };
+
+  const handleSkip = () => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
     }
   };
 
   const handleBack = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const toggleSelection = (array: string[], item: string, maxLimit?: number) => {
+    if (array.includes(item)) {
+      return array.filter((i) => i !== item);
     } else {
-      router.back();
+      if (maxLimit && array.length >= maxLimit) {
+        Alert.alert('Limit Reached', `You can only select up to ${maxLimit} items`);
+        return array;
+      }
+      return [...array, item];
     }
   };
 
-  const isStepValid = () => {
-    switch (currentStep) {
-      case 1:
-        return name.trim().length > 0;
-      case 2:
-        return password.trim().length >= 6 && password === confirmPassword;
-      case 3:
-        return dob.trim().length > 0;
-      case 4:
-        return gender.trim().length > 0;
-      case 5:
-        return location.trim().length > 0;
-      case 6:
-        return interests.length >= 3 && interests.length <= 6;
-      case 7:
-        return personality.length >= 3;
-      case 8:
-        return zodiac.trim().length > 0;
-      case 9:
-        return lifestyle.smoking && lifestyle.drinking && lifestyle.fitness && lifestyle.food;
-      case 10:
-        return relationshipIntent.trim().length > 0;
-      case 11:
-        return photos.length >= 2;
-      case 12:
-        return true; // Profile prompts - can skip for now
-      case 13:
-        return true; // Religion is optional
-      case 14:
-        return true; // Education is optional
-      case 15:
-        return true; // Show gender toggle
-      default:
-        return true;
+  const pickImage = async () => {
+    if (photos.length >= 6) {
+      Alert.alert('Limit Reached', 'You can upload up to 6 photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 5],
+      quality: 0.8,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0].base64) {
+      const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
+      setPhotos([...photos, base64Image]);
     }
   };
 
-  const renderStepContent = () => {
+  const removePhoto = (index: number) => {
+    setPhotos(photos.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async () => {
+    setIsLoading(true);
+    try {
+      const email = await AsyncStorage.getItem('email');
+      const password = await AsyncStorage.getItem('signupPassword');
+      
+      if (!email) {
+        Alert.alert('Error', 'Email not found. Please signup again.');
+        router.push('/(auth)/signup');
+        return;
+      }
+
+      if (!password) {
+        Alert.alert('Error', 'Password not found. Please signup again.');
+        router.push('/(auth)/signup');
+        return;
+      }
+
+      // Create complete profile with User + Profile in one API call
+      const profileData = {
+        // User data
+        name,
+        email,
+        password, // Include password from signup
+        
+        // Profile data
+        dob: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`,
+        gender_identity: gender,
+        gender_interest: genderInterest,
+        show_gender: showGender,
+        education,
+        location,
+        
+        // Height
+        height_feet: parseInt(heightFeet) || null,
+        height_inches: parseInt(heightInches) || null,
+        
+        // Relationship intent
+        relationship_intent: relationshipIntent.join(', '),
+        
+        // Age preferences
+        min_age: parseInt(ageRangeMin),
+        max_age: parseInt(ageRangeMax),
+        
+        // Distance preferences
+        min_distance: parseInt(distanceRangeMin),
+        max_distance: parseInt(distanceRangeMax),
+        
+        // Height preferences
+        min_height_feet: parseInt(heightPrefMinFeet) || null,
+        min_height_inches: parseInt(heightPrefMinInches) || null,
+        max_height_feet: parseInt(heightPrefMaxFeet) || null,
+        max_height_inches: parseInt(heightPrefMaxInches) || null,
+        
+        // Religion
+        religion_preference: religion === 'Other' ? 'other' : religion.toLowerCase(),
+        custom_religion: religion === 'Other' ? customReligion : null,
+        
+        // Arrays
+        personality,
+        zodiac,
+        lifestyle,
+        interests,
+        
+        // Photos (backend needs at least 2)
+        photos,
+        
+        // Optional fields
+        about: '',
+        url: null,
+        matches: []
+      };
+
+      console.log('🚀 Creating profile...');
+      
+      const response = await axios.post(
+        `${API_BASE_URL}/api/auth/create-profile`,
+        profileData
+      );
+
+      console.log('✅ Profile created successfully');
+      
+      // Save token and user data
+      if (response.data.token) {
+        await AsyncStorage.setItem('userToken', response.data.token);
+        await AsyncStorage.setItem('isLoggedIn', 'true');
+        await AsyncStorage.setItem('user', JSON.stringify(response.data.data.user));
+        await AsyncStorage.setItem('userId', response.data.data.user._id);
+        
+        // Clear temporary signup data for security
+        await AsyncStorage.removeItem('email');
+        await AsyncStorage.removeItem('signupPassword');
+      }
+      
+      Alert.alert('Success! 🎉', 'Your profile has been created successfully! Now you can login.', [
+        { text: 'OK', onPress: () => router.replace('/(auth)/login') }
+      ]);
+      
+    } catch (err: any) {
+      console.error('❌ Submit Error:', err.response?.data);
+      const errorMsg = err.response?.data?.message || 'Failed to create profile';
+      Alert.alert('Error', errorMsg);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const renderStep = () => {
     switch (currentStep) {
       case 1:
         return (
-          <>
-            <Text style={styles.emoji}>👋</Text>
-            <Text style={styles.title}>What's your name?</Text>
-            <Text style={styles.subtitle}>This is how others will see you</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>👤</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your full name"
-                placeholderTextColor="#999"
-                value={name}
-                onChangeText={setName}
-                autoCapitalize="words"
-              />
-            </View>
-          </>
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What's your name?</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your full name"
+              value={name}
+              onChangeText={setName}
+              autoFocus
+            />
+          </View>
         );
+
       case 2:
         return (
-          <>
-            <Text style={styles.emoji}>🔒</Text>
-            <Text style={styles.title}>Set your password</Text>
-            <Text style={styles.subtitle}>Enter and confirm your password (min. 6 characters)</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>🔐</Text>
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>When's your birthday?</Text>
+            <View style={styles.dateInputs}>
               <TextInput
-                style={styles.input}
-                placeholder="Enter password"
-                placeholderTextColor="#999"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
+                style={[styles.input, styles.dateInput]}
+                placeholder="DD"
+                value={day}
+                onChangeText={(text) => {
+                  setDay(text);
+                  if (text.length === 2 && month.length === 2 && year.length === 4) {
+                    setTimeout(() => handleNext(), 500);
+                  }
+                }}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+              <TextInput
+                style={[styles.input, styles.dateInput]}
+                placeholder="MM"
+                value={month}
+                onChangeText={(text) => {
+                  setMonth(text);
+                  if (day.length === 2 && text.length === 2 && year.length === 4) {
+                    setTimeout(() => handleNext(), 500);
+                  }
+                }}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+              <TextInput
+                style={[styles.input, styles.dateInput]}
+                placeholder="YYYY"
+                value={year}
+                onChangeText={(text) => {
+                  setYear(text);
+                  if (day.length === 2 && month.length === 2 && text.length === 4) {
+                    setTimeout(() => handleNext(), 500);
+                  }
+                }}
+                keyboardType="number-pad"
+                maxLength={4}
               />
             </View>
-            {password.length > 0 && password.length < 6 && (
-              <Text style={styles.errorText}>Password must be at least 6 characters</Text>
-            )}
-            <View style={[styles.inputWrapper, {marginTop: 16}]}> 
-              <Text style={styles.inputIcon}>🔒</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Confirm password"
-                placeholderTextColor="#999"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
-            </View>
-            {confirmPassword.length > 0 && password !== confirmPassword && (
-              <Text style={styles.errorText}>Passwords don't match</Text>
-            )}
-          </>
+          </View>
         );
+
       case 3:
         return (
-          <>
-            <Text style={styles.emoji}>🎂</Text>
-            <Text style={styles.title}>Your birthday?</Text>
-            <Text style={styles.subtitle}>Let's celebrate together!</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>📅</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="DD/MM/YYYY"
-                placeholderTextColor="#999"
-                value={dob}
-                onChangeText={setDob}
-                keyboardType="numeric"
-              />
-            </View>
-          </>
-        );
-      case 4:
-        return (
-          <>
-            <Text style={styles.emoji}>⚧️</Text>
-            <Text style={styles.title}>Your gender?</Text>
-            <Text style={styles.subtitle}>Select your gender identity</Text>
-            <View style={styles.genderButtons}>
-              {['Man', 'Woman', 'Transgender', 'Other'].map((g) => (
-                <TouchableOpacity
-                  key={g}
-                  style={[
-                    styles.genderButton,
-                    gender === g && styles.genderButtonActive
-                  ]}
-                  onPress={() => setGender(g)}
-                >
-                  <Text style={[
-                    styles.genderButtonText,
-                    gender === g && styles.genderButtonTextActive
-                  ]}>
-                    {g}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        );
-      case 5:
-        return (
-          <>
-            <Text style={styles.emoji}>📍</Text>
-            <Text style={styles.title}>Where are you?</Text>
-            <Text style={styles.subtitle}>City, Country</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>🌍</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g., Mumbai, India"
-                placeholderTextColor="#999"
-                value={location}
-                onChangeText={setLocation}
-                autoCapitalize="words"
-              />
-            </View>
-          </>
-        );
-      case 6:
-        const interestOptions = [
-          'Travel', 'Photography', 'Music', 'Movies', 'Reading', 'Writing',
-          'Cooking', 'Fitness', 'Yoga', 'Dancing', 'Singing', 'Sports',
-          'Gaming', 'Art', 'Fashion', 'Food', 'Coffee', 'Wine',
-          'Beer', 'Nightlife', 'Festivals', 'Concerts', 'Theater', 'Museums',
-          'Nature', 'Hiking', 'Camping', 'Beach', 'Mountains', 'Adventure',
-          'Pets', 'Dogs', 'Cats', 'Technology', 'Science', 'Politics',
-          'Volunteering', 'Meditation', 'Spirituality', 'Astrology', 'Languages', 'Learning',
-          'Business', 'Entrepreneurship', 'Investing', 'Shopping', 'DIY', 'Gardening'
-        ];
-        return (
-          <>
-            <Text style={styles.emoji}>❤️</Text>
-            <Text style={styles.title}>Your interests?</Text>
-            <Text style={styles.subtitle}>Select 3-6 interests that define you</Text>
-            <View style={styles.interestsGrid}>
-              {interestOptions.map((interest) => (
-                <TouchableOpacity
-                  key={interest}
-                  style={[
-                    styles.interestChip,
-                    interests.includes(interest) && styles.interestChipActive
-                  ]}
-                  onPress={() => {
-                    if (interests.includes(interest)) {
-                      setInterests(interests.filter(i => i !== interest));
-                    } else if (interests.length < 6) {
-                      setInterests([...interests, interest]);
-                    }
-                  }}
-                >
-                  <Text style={[
-                    styles.interestText,
-                    interests.includes(interest) && styles.interestTextActive
-                  ]}>
-                    {interest}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={styles.counterText}>{interests.length}/6 selected</Text>
-          </>
-        );
-      case 7:
-        const personalityOptions = ['Funny', 'Romantic', 'Loyal', 'Adventurous', 'Introvert', 'Extrovert', 'Ambitious', 'Calm'];
-        return (
-          <>
-            <Text style={styles.emoji}>✨</Text>
-            <Text style={styles.title}>Your personality?</Text>
-            <Text style={styles.subtitle}>Select at least 3 traits</Text>
-            <View style={styles.genderButtons}>
-              {personalityOptions.map((trait) => (
-                <TouchableOpacity
-                  key={trait}
-                  style={[
-                    styles.genderButton,
-                    personality.includes(trait) && styles.genderButtonActive
-                  ]}
-                  onPress={() => {
-                    if (personality.includes(trait)) {
-                      setPersonality(personality.filter(p => p !== trait));
-                    } else {
-                      setPersonality([...personality, trait]);
-                    }
-                  }}
-                >
-                  <Text style={[
-                    styles.genderButtonText,
-                    personality.includes(trait) && styles.genderButtonTextActive
-                  ]}>
-                    {trait}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        );
-      case 8:
-        const zodiacSigns = [
-          { name: 'Aries', emoji: '♈' }, { name: 'Taurus', emoji: '♉' }, { name: 'Gemini', emoji: '♊' },
-          { name: 'Cancer', emoji: '♋' }, { name: 'Leo', emoji: '♌' }, { name: 'Virgo', emoji: '♍' },
-          { name: 'Libra', emoji: '♎' }, { name: 'Scorpio', emoji: '♏' }, { name: 'Sagittarius', emoji: '♐' },
-          { name: 'Capricorn', emoji: '♑' }, { name: 'Aquarius', emoji: '♒' }, { name: 'Pisces', emoji: '♓' }
-        ];
-        return (
-          <>
-            <Text style={styles.emoji}>🔮</Text>
-            <Text style={styles.title}>Your zodiac sign?</Text>
-            <Text style={styles.subtitle}>What's your star sign?</Text>
-            <View style={styles.zodiacGrid}>
-              {zodiacSigns.map((sign) => (
-                <TouchableOpacity
-                  key={sign.name}
-                  style={[
-                    styles.zodiacButton,
-                    zodiac === sign.name && styles.zodiacButtonActive
-                  ]}
-                  onPress={() => setZodiac(sign.name)}
-                >
-                  <Text style={styles.zodiacEmoji}>{sign.emoji}</Text>
-                  <Text style={[
-                    styles.zodiacText,
-                    zodiac === sign.name && styles.zodiacTextActive
-                  ]}>
-                    {sign.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        );
-      case 9:
-        return (
-          <>
-            <Text style={styles.emoji}>🌿</Text>
-            <Text style={styles.title}>Lifestyle choices</Text>
-            <Text style={styles.subtitle}>Tell us about your habits</Text>
-            <View style={styles.lifestyleContainer}>
-              <View style={styles.lifestyleSection}>
-                <Text style={styles.lifestyleLabel}>🚬 Smoking</Text>
-                <View style={styles.genderButtons}>
-                  {['Never', 'Socially', 'Regularly'].map((option) => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[
-                        styles.lifestyleButton,
-                        lifestyle.smoking === option && styles.genderButtonActive
-                      ]}
-                      onPress={() => setLifestyle({...lifestyle, smoking: option})}
-                    >
-                      <Text style={[
-                        styles.genderButtonText,
-                        lifestyle.smoking === option && styles.genderButtonTextActive
-                      ]}>
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-              <View style={styles.lifestyleSection}>
-                <Text style={styles.lifestyleLabel}>🍷 Drinking</Text>
-                <View style={styles.genderButtons}>
-                  {['Never', 'Socially', 'Regularly'].map((option) => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[
-                        styles.lifestyleButton,
-                        lifestyle.drinking === option && styles.genderButtonActive
-                      ]}
-                      onPress={() => setLifestyle({...lifestyle, drinking: option})}
-                    >
-                      <Text style={[
-                        styles.genderButtonText,
-                        lifestyle.drinking === option && styles.genderButtonTextActive
-                      ]}>
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-              <View style={styles.lifestyleSection}>
-                <Text style={styles.lifestyleLabel}>💪 Fitness</Text>
-                <View style={styles.genderButtons}>
-                  {['Active', 'Moderate', 'Inactive'].map((option) => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[
-                        styles.lifestyleButton,
-                        lifestyle.fitness === option && styles.genderButtonActive
-                      ]}
-                      onPress={() => setLifestyle({...lifestyle, fitness: option})}
-                    >
-                      <Text style={[
-                        styles.genderButtonText,
-                        lifestyle.fitness === option && styles.genderButtonTextActive
-                      ]}>
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-              <View style={styles.lifestyleSection}>
-                <Text style={styles.lifestyleLabel}>🍔 Food</Text>
-                <View style={styles.genderButtons}>
-                  {['Veg', 'Non-Veg', 'Vegan'].map((option) => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[
-                        styles.lifestyleButton,
-                        lifestyle.food === option && styles.genderButtonActive
-                      ]}
-                      onPress={() => setLifestyle({...lifestyle, food: option})}
-                    >
-                      <Text style={[
-                        styles.genderButtonText,
-                        lifestyle.food === option && styles.genderButtonTextActive
-                      ]}>
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            </View>
-          </>
-        );
-      case 10:
-        const relationshipOptions = [
-          'Long-term relationship', 'Short-term relationship', 'Casual dating', 'Friendship',
-          'Marriage', 'Situationship', 'Open relationship', 'Travel buddy',
-          'Activity partner', 'New friends', 'Networking', 'Life partner',
-          'Not sure yet', 'Just exploring', 'See where it goes', 'Something casual'
-        ];
-        return (
-          <>
-            <Text style={styles.emoji}>💕</Text>
-            <Text style={styles.title}>Looking for?</Text>
-            <Text style={styles.subtitle}>What type of relationship interests you?</Text>
-            <View style={styles.genderButtons}>
-              {relationshipOptions.map((option) => (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What's your gender?</Text>
+            <View style={styles.optionsGrid}>
+              {['Man', 'Woman', 'Transgender', 'More'].map((option) => (
                 <TouchableOpacity
                   key={option}
                   style={[
-                    styles.genderButton,
-                    relationshipIntent === option && styles.genderButtonActive
+                    styles.optionButton,
+                    gender === option.toLowerCase() && styles.optionButtonSelected
                   ]}
-                  onPress={() => setRelationshipIntent(option)}
+                  onPress={() => {
+                    setGender(option.toLowerCase());
+                    setTimeout(() => handleNext(), 300);
+                  }}
                 >
                   <Text style={[
-                    styles.genderButtonText,
-                    relationshipIntent === option && styles.genderButtonTextActive
+                    styles.optionText,
+                    gender === option.toLowerCase() && styles.optionTextSelected
                   ]}>
                     {option}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
-          </>
+          </View>
         );
-      case 11:
+
+      case 4:
         return (
-          <>
-            <Text style={styles.emoji}>📸</Text>
-            <Text style={styles.title}>Add your photos</Text>
-            <Text style={styles.subtitle}>Upload at least 2 photos</Text>
-            <View style={styles.photosGrid}>
-              {[0, 1, 2, 3, 4, 5].map((index) => (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Who are you interested in?</Text>
+            <View style={styles.optionsGrid}>
+              {['Man', 'Woman', 'Everyone'].map((option) => (
                 <TouchableOpacity
-                  key={index}
-                  style={styles.photoSlot}
-                  onPress={() => {
-                    // Image picker functionality would go here
-                    // For now, just add placeholder
-                    if (photos[index]) {
-                      const newPhotos = [...photos];
-                      newPhotos[index] = '';
-                      setPhotos(newPhotos.filter(p => p));
-                    } else {
-                      setPhotos([...photos, `photo_${index + 1}`]);
-                    }
-                  }}
-                >
-                  {photos[index] ? (
-                    <View style={styles.photoPreview}>
-                      <Text style={styles.photoNumber}>{index + 1}</Text>
-                    </View>
-                  ) : (
-                    <View style={styles.photoPlaceholder}>
-                      <Text style={styles.photoPlus}>+</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={styles.photoHint}>Tap to {photos.length > 0 ? 'add/remove' : 'add'} photos</Text>
-          </>
-        );
-      case 12:
-        return (
-          <>
-            <Text style={styles.emoji}>📝</Text>
-            <Text style={styles.title}>Write your profile answers</Text>
-            <Text style={styles.subtitle}>Select and answer prompts (max 3)</Text>
-            <View style={styles.promptsContainer}>
-              {profilePrompts.map((prompt, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.promptBox}
-                  onPress={() => {
-                    setSelectedPromptIndex(index);
-                    if (prompt.question) {
-                      setSelectedPromptQuestion(prompt.question);
-                      setPromptAnswer(prompt.answer);
-                      setShowAnswerModal(true);
-                    } else {
-                      setShowPromptsModal(true);
-                    }
-                  }}
-                >
-                  {prompt.question ? (
-                    <View style={styles.promptAnswered}>
-                      <Text style={styles.promptQuestionText}>{prompt.question}</Text>
-                      <Text style={styles.promptAnswerText}>{prompt.answer}</Text>
-                    </View>
-                  ) : (
-                    <Text style={styles.promptText}>Select a Prompt{'\n'}And write your own answer</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        );
-      case 13:
-        const religions = ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Jewish', 'Atheist', 'Agnostic', 'Spiritual', 'Other', 'Prefer not to say'];
-        return (
-          <>
-            <Text style={styles.emoji}>🙏</Text>
-            <Text style={styles.title}>Religion?</Text>
-            <Text style={styles.subtitle}>Optional - Select your religion</Text>
-            <View style={styles.genderButtons}>
-              {religions.map((rel) => (
-                <TouchableOpacity
-                  key={rel}
+                  key={option}
                   style={[
-                    styles.genderButton,
-                    religion === rel && styles.genderButtonActive
+                    styles.optionButton,
+                    genderInterest === option.toLowerCase() && styles.optionButtonSelected
                   ]}
-                  onPress={() => setReligion(rel)}
+                  onPress={() => {
+                    setGenderInterest(option.toLowerCase());
+                    setTimeout(() => handleNext(), 300);
+                  }}
                 >
                   <Text style={[
-                    styles.genderButtonText,
-                    religion === rel && styles.genderButtonTextActive
+                    styles.optionText,
+                    genderInterest === option.toLowerCase() && styles.optionTextSelected
                   ]}>
-                    {rel}
+                    {option}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
-          </>
+          </View>
         );
-      case 14:
+
+      case 5:
         return (
-          <>
-            <Text style={styles.emoji}>🎓</Text>
-            <Text style={styles.title}>Education?</Text>
-            <Text style={styles.subtitle}>What's your education level? (Optional)</Text>
-            <View style={styles.inputWrapper}>
-              <Text style={styles.inputIcon}>📚</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g., Bachelor's Degree"
-                placeholderTextColor="#999"
-                value={education}
-                onChangeText={setEducation}
-                autoCapitalize="words"
-              />
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Show your gender on profile?</Text>
+            <View style={styles.optionsGrid}>
+              <TouchableOpacity
+                style={[styles.optionButton, showGender && styles.optionButtonSelected]}
+                onPress={() => {
+                  setShowGender(true);
+                  setTimeout(() => handleNext(), 300);
+                }}
+              >
+                <Text style={[styles.optionText, showGender && styles.optionTextSelected]}>
+                  Yes
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.optionButton, !showGender && styles.optionButtonSelected]}
+                onPress={() => {
+                  setShowGender(false);
+                  setTimeout(() => handleNext(), 300);
+                }}
+              >
+                <Text style={[styles.optionText, !showGender && styles.optionTextSelected]}>
+                  No
+                </Text>
+              </TouchableOpacity>
             </View>
-          </>
+          </View>
         );
-      case 15:
+
+      case 6:
         return (
-          <>
-            <Text style={styles.emoji}>👁️</Text>
-            <Text style={styles.title}>Privacy settings</Text>
-            <Text style={styles.subtitle}>Do you want to show your gender on profile?</Text>
-            <TouchableOpacity
-              style={styles.toggleContainer}
-              onPress={() => setShowGender(!showGender)}
-            >
-              <View style={styles.toggleRow}>
-                <Text style={styles.toggleText}>Show gender on profile</Text>
-                <View style={[styles.toggle, showGender && styles.toggleActive]}>
-                  <View style={[styles.toggleThumb, showGender && styles.toggleThumbActive]} />
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What's your education?</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., Bachelor's in Computer Science"
+              value={education}
+              onChangeText={setEducation}
+              autoFocus
+            />
+          </View>
+        );
+
+      case 7:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Where do you live?</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your city"
+              value={location}
+              onChangeText={setLocation}
+              autoFocus
+            />
+          </View>
+        );
+
+      case 8:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>How tall are you?</Text>
+            <View style={styles.heightInputs}>
+              <View style={styles.heightGroup}>
+                <TextInput
+                  style={[styles.input, styles.heightInput]}
+                  placeholder="Feet"
+                  value={heightFeet}
+                  onChangeText={(text) => {
+                    setHeightFeet(text);
+                    if (text.length >= 1 && heightInches.length >= 1) {
+                      setTimeout(() => handleNext(), 500);
+                    }
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={1}
+                />
+                <Text style={styles.heightLabel}>ft</Text>
+              </View>
+              <View style={styles.heightGroup}>
+                <TextInput
+                  style={[styles.input, styles.heightInput]}
+                  placeholder="Inches"
+                  value={heightInches}
+                  onChangeText={(text) => {
+                    setHeightInches(text);
+                    if (heightFeet.length >= 1 && text.length >= 1) {
+                      setTimeout(() => handleNext(), 500);
+                    }
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                />
+                <Text style={styles.heightLabel}>in</Text>
+              </View>
+            </View>
+          </View>
+        );
+
+      case 9:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What are you looking for?</Text>
+            <Text style={styles.stepSubtitle}>Select all that apply</Text>
+            <ScrollView style={styles.scrollOptions}>
+              <View style={styles.optionsGrid}>
+                {RELATIONSHIP_INTENTS.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.optionButton,
+                      relationshipIntent.includes(option.value) && styles.optionButtonSelected
+                    ]}
+                    onPress={() => setRelationshipIntent(
+                      toggleSelection(relationshipIntent, option.value)
+                    )}
+                  >
+                    <Text style={styles.optionEmoji}>{option.emoji}</Text>
+                    <Text style={[
+                      styles.optionText,
+                      relationshipIntent.includes(option.value) && styles.optionTextSelected
+                    ]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        );
+
+      case 10:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Preferred age range?</Text>
+            <View style={styles.rangeInputs}>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Min Age</Text>
+                <TextInput
+                  style={styles.input}
+                  value={ageRangeMin}
+                  onChangeText={setAgeRangeMin}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Max Age</Text>
+                <TextInput
+                  style={styles.input}
+                  value={ageRangeMax}
+                  onChangeText={setAgeRangeMax}
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+          </View>
+        );
+
+      case 11:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Distance range (km)?</Text>
+            <View style={styles.rangeInputs}>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Min (km)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={distanceRangeMin}
+                  onChangeText={setDistanceRangeMin}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Max (km)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={distanceRangeMax}
+                  onChangeText={setDistanceRangeMax}
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+          </View>
+        );
+
+      case 12:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Height preference range?</Text>
+            <View style={styles.rangeInputs}>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Min Height</Text>
+                <View style={styles.heightInputs}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="ft"
+                    value={heightPrefMinFeet}
+                    onChangeText={setHeightPrefMinFeet}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                  />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="in"
+                    value={heightPrefMinInches}
+                    onChangeText={setHeightPrefMinInches}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
                 </View>
               </View>
-            </TouchableOpacity>
-          </>
+              <View style={styles.rangeGroup}>
+                <Text style={styles.rangeLabel}>Max Height</Text>
+                <View style={styles.heightInputs}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="ft"
+                    value={heightPrefMaxFeet}
+                    onChangeText={setHeightPrefMaxFeet}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                  />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="in"
+                    value={heightPrefMaxInches}
+                    onChangeText={setHeightPrefMaxInches}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
+                </View>
+              </View>
+            </View>
+          </View>
         );
+
+      case 13:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What's your religion?</Text>
+            <ScrollView style={styles.scrollOptions}>
+              <View style={styles.optionsGrid}>
+                {RELIGIONS.map((option) => (
+                  <TouchableOpacity
+                    key={option}
+                    style={[
+                      styles.optionButton,
+                      religion === option && styles.optionButtonSelected
+                    ]}
+                    onPress={() => setReligion(option)}
+                  >
+                    <Text style={[
+                      styles.optionText,
+                      religion === option && styles.optionTextSelected
+                    ]}>
+                      {option}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+            {religion === 'Other' && (
+              <TextInput
+                style={[styles.input, { marginTop: 16 }]}
+                placeholder="Specify your religion"
+                value={customReligion}
+                onChangeText={setCustomReligion}
+              />
+            )}
+          </View>
+        );
+
+      case 14:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Your personality traits</Text>
+            <Text style={styles.stepSubtitle}>Select all that apply</Text>
+            <View style={styles.optionsGrid}>
+              {PERSONALITY_TRAITS.map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.optionButton,
+                    personality.includes(option.value) && styles.optionButtonSelected
+                  ]}
+                  onPress={() => setPersonality(
+                    toggleSelection(personality, option.value)
+                  )}
+                >
+                  <Text style={styles.optionEmoji}>{option.emoji}</Text>
+                  <Text style={[
+                    styles.optionText,
+                    personality.includes(option.value) && styles.optionTextSelected
+                  ]}>
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        );
+
+      case 15:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>What's your zodiac sign?</Text>
+            {zodiac && (
+              <Text style={styles.stepSubtitle}>Auto-detected from your birthday</Text>
+            )}
+            <ScrollView style={styles.scrollOptions}>
+              <View style={styles.optionsGrid}>
+                {ZODIAC_SIGNS.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.optionButton,
+                      zodiac === option.value && styles.optionButtonSelected
+                    ]}
+                    onPress={() => setZodiac(option.value)}
+                  >
+                    <Text style={styles.optionEmoji}>{option.emoji}</Text>
+                    <Text style={[
+                      styles.optionText,
+                      zodiac === option.value && styles.optionTextSelected
+                    ]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        );
+
+      case 16:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Your lifestyle</Text>
+            <Text style={styles.stepSubtitle}>Select all that apply</Text>
+            <ScrollView style={styles.scrollOptions}>
+              <View style={styles.optionsGrid}>
+                {LIFESTYLE_OPTIONS.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.optionButton,
+                      lifestyle.includes(option.value) && styles.optionButtonSelected
+                    ]}
+                    onPress={() => setLifestyle(
+                      toggleSelection(lifestyle, option.value)
+                    )}
+                  >
+                    <Text style={styles.optionEmoji}>{option.emoji}</Text>
+                    <Text style={[
+                      styles.optionText,
+                      lifestyle.includes(option.value) && styles.optionTextSelected
+                    ]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        );
+
+      case 17:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Your interests</Text>
+            <Text style={styles.stepSubtitle}>Select up to 6</Text>
+            <ScrollView style={styles.scrollOptions}>
+              <View style={styles.optionsGrid}>
+                {INTERESTS.map((interest) => (
+                  <TouchableOpacity
+                    key={interest}
+                    style={[
+                      styles.optionButton,
+                      interests.includes(interest) && styles.optionButtonSelected
+                    ]}
+                    onPress={() => setInterests(
+                      toggleSelection(interests, interest, 6)
+                    )}
+                  >
+                    <Text style={[
+                      styles.optionText,
+                      interests.includes(interest) && styles.optionTextSelected
+                    ]}>
+                      {interest}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+            <Text style={styles.selectedCount}>{interests.length}/6 selected</Text>
+          </View>
+        );
+
+      case 18:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Add your photos</Text>
+            <Text style={styles.stepSubtitle}>Upload at least 2 photos (up to 6)</Text>
+            <View style={styles.photosGrid}>
+              {photos.map((photo, index) => (
+                <View key={index} style={styles.photoContainer}>
+                  <Text style={styles.photoPlaceholder}>Photo {index + 1}</Text>
+                  <TouchableOpacity
+                    style={styles.removePhotoButton}
+                    onPress={() => removePhoto(index)}
+                  >
+                    <Text style={styles.removePhotoText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+              {photos.length < 6 && (
+                <TouchableOpacity
+                  style={styles.addPhotoButton}
+                  onPress={pickImage}
+                >
+                  <Text style={styles.addPhotoText}>+</Text>
+                  <Text style={styles.addPhotoLabel}>Add Photo</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text style={styles.selectedCount}>{photos.length}/6 photos</Text>
+          </View>
+        );
+
+      default:
+        return null;
     }
   };
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar style="dark" />
       <LinearGradient
         colors={['#FFE5F0', '#FFF0F7', '#FFFFFF']}
-        style={styles.gradientBackground}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
+        style={styles.gradient}
       >
-        <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.keyboardView}
-        >
-          <View style={styles.content}>
-            {/* Progress Indicator */}
-            <View style={styles.progressContainer}>
-              {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map((step) => (
-                <View
-                  key={step}
-                  style={[
-                    styles.progressDot,
-                    step === currentStep && styles.progressActive,
-                    step < currentStep && styles.progressCompleted,
-                  ]}
-                />
-              ))}
-            </View>
+        {/* Progress Bar */}
+        <View style={styles.progressContainer}>
+          {/* Top Back Button */}
+          <TouchableOpacity 
+            style={styles.topBackButton}
+            onPress={() => {
+              if (currentStep === 1) {
+                router.push('/(auth)/signup');
+              } else {
+                handleBack();
+              }
+            }}
+          >
+            <Text style={styles.topBackIcon}>←</Text>
+          </TouchableOpacity>
 
-            {/* Scrollable Content with Buttons */}
-            <ScrollView 
-              style={styles.scrollContainer}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              {/* Step Content */}
-              <View style={styles.stepContent}>
-                {renderStepContent()}
-              </View>
-
-              {/* Spacer */}
-              <View style={styles.spacer} />
-
-              {/* Next Button */}
-              <TouchableOpacity 
-                style={[styles.nextButton, !isStepValid() && styles.nextButtonDisabled]}
-                onPress={handleNext}
-                activeOpacity={0.8}
-                disabled={!isStepValid()}
-              >
-                <LinearGradient
-                  colors={isStepValid() ? ['#FF0066', '#FF1A75', '#FF3385'] : ['#CCC', '#CCC']}
-                  style={styles.buttonGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                >
-                  <Text style={styles.nextButtonText}>
-                    {currentStep === 15 ? 'Create Account 💖' : 'Next →'}
-                  </Text>
-                </LinearGradient>
-              </TouchableOpacity>
-
-              {/* Skip and Back buttons */}
-              <View style={styles.bottomButtons}>
-                <TouchableOpacity 
-                  style={styles.backLink}
-                  onPress={handleBack}
-                >
-                  <Text style={styles.backLinkText}>← Back</Text>
-                </TouchableOpacity>
-
-                {currentStep < 15 && (
-                  <TouchableOpacity 
-                    style={styles.skipLink}
-                    onPress={() => setCurrentStep(currentStep + 1)}
-                  >
-                    <Text style={styles.skipLinkText}>Skip →</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </LinearGradient>
-
-      {/* Prompts Selection Modal */}
-      <Modal
-        visible={showPromptsModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowPromptsModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select a Prompt</Text>
-              <TouchableOpacity onPress={() => setShowPromptsModal(false)}>
-                <Text style={styles.modalClose}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={styles.modalScroll}>
-              {promptQuestions.map((question, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.promptOption}
-                  onPress={() => {
-                    setSelectedPromptQuestion(question);
-                    setPromptAnswer('');
-                    setShowPromptsModal(false);
-                    setShowAnswerModal(true);
-                  }}
-                >
-                  <Text style={styles.promptOptionText}>{question}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Answer Modal */}
-      <Modal
-        visible={showAnswerModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowAnswerModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{selectedPromptQuestion}</Text>
-              <TouchableOpacity onPress={() => setShowAnswerModal(false)}>
-                <Text style={styles.modalClose}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={styles.answerInput}
-              placeholder="Write your answer..."
-              placeholderTextColor="#999"
-              value={promptAnswer}
-              onChangeText={setPromptAnswer}
-              multiline
-              maxLength={150}
+          <View style={styles.progressBar}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${(currentStep / totalSteps) * 100}%` }
+              ]}
             />
-            <Text style={styles.charCountModal}>{promptAnswer.length}/150</Text>
-            <TouchableOpacity
-              style={[styles.saveButton, !promptAnswer.trim() && styles.saveButtonDisabled]}
-              onPress={() => {
-                if (promptAnswer.trim() && selectedPromptIndex !== null) {
-                  const newPrompts = [...profilePrompts];
-                  newPrompts[selectedPromptIndex] = {
-                    question: selectedPromptQuestion,
-                    answer: promptAnswer
-                  };
-                  setProfilePrompts(newPrompts);
-                  setShowAnswerModal(false);
-                  setPromptAnswer('');
-                  setSelectedPromptQuestion('');
-                  setSelectedPromptIndex(null);
-                }
-              }}
-              disabled={!promptAnswer.trim()}
-            >
-              <Text style={styles.saveButtonText}>Save Answer</Text>
-            </TouchableOpacity>
           </View>
+          <Text style={styles.progressText}>
+            Step {currentStep} of {totalSteps}
+          </Text>
         </View>
-      </Modal>
+
+        {/* Content */}
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.card}>
+            {renderStep()}
+          </View>
+        </ScrollView>
+
+        {/* Navigation Buttons */}
+        <View style={styles.navigation}>
+          <TouchableOpacity
+            style={styles.skipButton}
+            onPress={handleSkip}
+          >
+            <Text style={styles.skipButtonText}>Skip →</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.nextButton}
+            onPress={currentStep === totalSteps ? handleSubmit : handleNext}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.nextButtonText}>
+                {currentStep === totalSteps ? 'Complete' : 'Next →'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -802,622 +988,303 @@ export default function CreateAccount() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFE5F0',
   },
-  gradientBackground: {
+  gradient: {
     flex: 1,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: width * 0.064,
-    paddingTop: height * 0.08,
-    paddingBottom: height * 0.04,
   },
   progressContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: height * 0.05,
-    gap: 10,
-  },
-  progressDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#FFB3D9',
-  },
-  progressActive: {
-    backgroundColor: '#FF0066',
-    width: 30,
-    borderRadius: 5,
-  },
-  progressCompleted: {
-    backgroundColor: '#FF3385',
-  },
-  scrollContainer: {
-    flex: 1,
-    width: '100%',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 30,
-  },
-  stepContent: {
-    alignItems: 'center',
-    width: '100%',
-  },
-  stepContentScroll: {
-    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 60,
     paddingBottom: 20,
+    position: 'relative',
   },
-  emoji: {
-    fontSize: isSmallScreen ? 60 : isMediumScreen ? 70 : 80,
-    marginBottom: height * 0.02,
-  },
-  title: {
-    fontSize: isSmallScreen ? 28 : isMediumScreen ? 32 : 36,
-    fontWeight: '900',
-    color: '#FF0066',
-    marginBottom: height * 0.01,
-    letterSpacing: 0.5,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: isSmallScreen ? 13 : isMediumScreen ? 14 : 15,
-    color: '#666',
-    textAlign: 'center',
-    fontWeight: '500',
-    marginBottom: height * 0.04,
-    paddingHorizontal: width * 0.05,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+  topBackButton: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    zIndex: 10,
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    paddingHorizontal: width * 0.05,
-    paddingVertical: height * 0.02,
-    shadowColor: '#FF0066',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
-    borderWidth: 2,
-    borderColor: '#FFE5F0',
-    width: '100%',
-  },
-  inputIcon: {
-    fontSize: 24,
-    marginRight: width * 0.03,
-  },
-  input: {
-    flex: 1,
-    fontSize: isSmallScreen ? 16 : isMediumScreen ? 18 : 20,
-    color: '#333',
-    fontWeight: '600',
-  },
-  errorText: {
-    color: '#FF0066',
-    fontSize: 12,
-    marginTop: 8,
-    fontWeight: '600',
-  },
-  genderButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
-    marginTop: 10,
-    width: '100%',
-  },
-  genderButton: {
-    paddingHorizontal: isSmallScreen ? 18 : 24,
-    paddingVertical: isSmallScreen ? 12 : 14,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#FFE5F0',
-    minWidth: '42%',
     alignItems: 'center',
     shadowColor: '#FF0066',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    marginBottom: 6,
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  genderButtonActive: {
-    backgroundColor: '#FF0066',
-    borderColor: '#FF0066',
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  genderButtonText: {
-    fontSize: isSmallScreen ? 14 : isMediumScreen ? 15 : 16,
-    fontWeight: '700',
+  topBackIcon: {
+    fontSize: 20,
     color: '#FF0066',
+    fontWeight: 'bold',
   },
-  genderButtonTextActive: {
-    color: '#FFFFFF',
+  progressBar: {
+    height: 4,
+    backgroundColor: 'rgba(255, 0, 102, 0.2)',
+    borderRadius: 2,
+    overflow: 'hidden',
+    marginTop: 50,
   },
-  spacer: {
-    flex: 1,
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#FF0066',
   },
-  nextButton: {
-    marginBottom: height * 0.02,
-    borderRadius: 30,
+  progressText: {
+    marginTop: 8,
+    fontSize: 12,
+    color: '#FF0066',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
     shadowColor: '#FF0066',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
     elevation: 6,
-    overflow: 'hidden',
   },
-  nextButtonDisabled: {
-    shadowOpacity: 0.1,
+  stepContent: {
+    gap: 16,
   },
-  buttonGradient: {
-    paddingVertical: isSmallScreen ? 16 : isMediumScreen ? 18 : 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextButtonText: {
-    color: '#FFFFFF',
-    fontSize: isSmallScreen ? 17 : isMediumScreen ? 18 : 19,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-  bottomButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-  },
-  backLink: {
-    alignItems: 'center',
-    paddingVertical: height * 0.015,
-    paddingHorizontal: width * 0.02,
-  },
-  backLinkText: {
-    fontSize: isSmallScreen ? 14 : isMediumScreen ? 15 : 16,
+  stepTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
     color: '#FF0066',
-    fontWeight: '700',
-  },
-  skipLink: {
-    alignItems: 'center',
-    paddingVertical: height * 0.015,
-    paddingHorizontal: width * 0.02,
-  },
-  skipLinkText: {
-    fontSize: isSmallScreen ? 14 : isMediumScreen ? 15 : 16,
-    color: '#999',
-    fontWeight: '600',
-  },
-  // New styles for additional steps
-  interestsScroll: {
-    maxHeight: height * 0.45,
-    width: '100%',
-  },
-  interestsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    gap: 10,
-    paddingBottom: 10,
-    width: '100%',
-  },
-  interestChip: {
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 25,
-    backgroundColor: '#F5F5F5',
-    borderWidth: 1.5,
-    borderColor: '#E0E0E0',
     marginBottom: 8,
-    minWidth: width * 0.26,
   },
-  interestChipActive: {
-    backgroundColor: '#FFE5F0',
-    borderColor: '#FF0066',
-  },
-  interestText: {
+  stepSubtitle: {
     fontSize: 14,
-    color: '#666',
-    fontWeight: '600',
-  },
-  interestTextActive: {
-    color: '#FF0066',
-    fontWeight: '700',
-  },
-  counterText: {
-    textAlign: 'center',
-    color: '#666',
-    fontSize: 14,
-    marginTop: 10,
-    fontWeight: '600',
-  },
-  zodiacScroll: {
-    maxHeight: height * 0.45,
-    width: '100%',
-  },
-  zodiacGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 12,
-    paddingBottom: 10,
-    width: '100%',
-  },
-  zodiacButton: {
-    width: width * 0.27,
-    paddingVertical: 18,
-    borderRadius: 20,
-    backgroundColor: '#F5F5F5',
-    borderWidth: 1.5,
-    borderColor: '#E0E0E0',
-    alignItems: 'center',
-    justifyContent: 'center',
+    color: '#555555',
     marginBottom: 8,
   },
-  zodiacButtonActive: {
-    backgroundColor: '#FFE5F0',
-    borderColor: '#FF0066',
-  },
-  zodiacEmoji: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  zodiacText: {
-    fontSize: 13,
-    color: '#666',
-    fontWeight: '600',
-  },
-  zodiacTextActive: {
-    color: '#FF0066',
-    fontWeight: '700',
-  },
-  lifestyleContainer: {
-    width: '100%',
-  },
-  lifestyleSection: {
-    marginBottom: 24,
-  },
-  lifestyleLabel: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 12,
-  },
-  lifestyleButton: {
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
+    borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 25,
-    backgroundColor: '#F5F5F5',
-    borderWidth: 1.5,
-    borderColor: '#E0E0E0',
+    fontSize: 16,
+    color: '#333333',
+  },
+  dateInputs: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  dateInput: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  heightInputs: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  heightGroup: {
+    flex: 1,
+    gap: 8,
+  },
+  heightInput: {
+    textAlign: 'center',
+  },
+  heightLabel: {
+    fontSize: 14,
+    color: '#555555',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  rangeInputs: {
+    gap: 16,
+  },
+  rangeGroup: {
+    gap: 8,
+  },
+  rangeLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#555555',
+  },
+  optionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  optionButton: {
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#FFFFFF',
+    minWidth: '45%',
+    alignItems: 'center',
+  },
+  optionButtonSelected: {
+    borderColor: '#FF0066',
+    backgroundColor: '#FFE5F0',
+  },
+  optionText: {
+    fontSize: 14,
+    color: '#333333',
+    fontWeight: '600',
+  },
+  optionTextSelected: {
+    color: '#FF0066',
+    fontWeight: '700',
+  },
+  optionEmoji: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  scrollOptions: {
+    maxHeight: 400,
+  },
+  selectedCount: {
+    fontSize: 14,
+    color: '#555555',
+    textAlign: 'center',
+    marginTop: 8,
+    fontWeight: '600',
   },
   photosGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    width: '100%',
-    paddingHorizontal: 10,
+    gap: 12,
   },
-  photoSlot: {
-    width: width * 0.28,
-    height: width * 0.28,
-    marginBottom: 15,
-    borderRadius: 15,
-    overflow: 'hidden',
+  photoContainer: {
+    width: (width - 80) / 3,
+    height: (width - 80) / 3,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
   },
   photoPlaceholder: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#F5F5F5',
-    borderWidth: 2,
-    borderColor: '#E0E0E0',
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 15,
-  },
-  photoPlus: {
-    fontSize: 36,
-    color: '#CCC',
-    fontWeight: '300',
-  },
-  photoPreview: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#FFE5F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoNumber: {
-    fontSize: 24,
-    color: '#FF0066',
-    fontWeight: '700',
-  },
-  photoHint: {
-    textAlign: 'center',
-    color: '#999',
-    fontSize: 13,
-    marginTop: 10,
-  },
-  textAreaWrapper: {
-    width: '100%',
-    position: 'relative',
-  },
-  textArea: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    fontSize: isSmallScreen ? 15 : 16,
-    color: '#333',
-    borderWidth: 2,
-    borderColor: '#FFB3D9',
-    textAlignVertical: 'top',
-    minHeight: height * 0.2,
-  },
-  charCount: {
-    position: 'absolute',
-    right: 15,
-    bottom: 10,
-    color: '#999',
     fontSize: 12,
+    color: '#888888',
+    fontWeight: '600',
   },
-  rangeContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-    gap: 15,
-  },
-  rangeInputGroup: {
-    flex: 1,
-  },
-  rangeLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#666',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  rangeInput: {
-    textAlign: 'center',
-  },
-  toggleContainer: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 2,
-    borderColor: '#FFB3D9',
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  removePhotoButton: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: '#FF0066',
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  toggleText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+  removePhotoText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
   },
-  toggle: {
-    width: 56,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#E0E0E0',
-    padding: 3,
+  addPhotoButton: {
+    width: (width - 80) / 3,
+    height: (width - 80) / 3,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#FF0066',
+    borderStyle: 'dashed',
+    borderRadius: 12,
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  toggleActive: {
-    backgroundColor: '#FF0066',
+  addPhotoText: {
+    fontSize: 32,
+    color: '#FF0066',
+    fontWeight: 'bold',
   },
-  toggleThumb: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  addPhotoLabel: {
+    fontSize: 12,
+    color: '#FF0066',
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  navigation: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 20,
+    paddingBottom: 40,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderTopWidth: 1,
+    borderTopColor: '#EEEEEE',
+  },
+  backButton: {
+    flex: 1,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 28,
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
     elevation: 3,
   },
-  toggleThumbActive: {
-    alignSelf: 'flex-end',
-  },
-  // Profile answers styles (Step 15)
-  profileAnswersHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 30,
-  },
-  eyeIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#000',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  eyeIconText: {
-    fontSize: 24,
-  },
-  progressDotsHorizontal: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  progressDotSmall: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#CCC',
-  },
-  progressDotSmallActive: {
-    backgroundColor: '#000',
-  },
-  profileTitle: {
-    fontSize: isSmallScreen ? 22 : isMediumScreen ? 24 : 26,
+  backButtonText: {
+    color: '#FF0066',
+    fontSize: 16,
     fontWeight: '700',
-    color: '#000',
-    marginBottom: 30,
-    textAlign: 'left',
-    width: '100%',
   },
-  promptsContainer: {
-    width: '100%',
-    gap: 20,
-  },
-  promptBox: {
-    width: '100%',
-    minHeight: 100,
-    borderWidth: 2,
-    borderColor: '#CCC',
-    borderStyle: 'dashed',
-    borderRadius: 15,
-    padding: 20,
+  skipButton: {
+    flex: 1,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAFAFA',
-  },
-  promptText: {
-    fontSize: 15,
-    color: '#999',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  arrowButtonContainer: {
-    position: 'absolute',
-    bottom: 30,
-    right: 20,
-  },
-  arrowButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#8B4789',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  arrowButtonText: {
-    fontSize: 28,
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  // Prompt answered styles
-  promptAnswered: {
-    width: '100%',
-  },
-  promptQuestionText: {
-    fontSize: 14,
-    fontWeight: '700',
+  skipButtonText: {
     color: '#FF0066',
-    marginBottom: 8,
+    fontSize: 16,
+    fontWeight: '700',
   },
-  promptAnswerText: {
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 20,
-  },
-  // Modal styles
-  modalOverlay: {
+  nextButton: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 25,
-    maxHeight: height * 0.8,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    paddingVertical: 14,
     alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#FF0066',
-    flex: 1,
-  },
-  modalClose: {
-    fontSize: 28,
-    color: '#999',
-    fontWeight: '300',
-  },
-  modalScroll: {
-    maxHeight: height * 0.6,
-  },
-  promptOption: {
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    borderRadius: 15,
-    backgroundColor: '#F5F5F5',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  promptOptionText: {
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '600',
-  },
-  answerInput: {
-    width: '100%',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 15,
-    padding: 20,
-    fontSize: 16,
-    color: '#333',
-    borderWidth: 2,
-    borderColor: '#FFE5F0',
-    textAlignVertical: 'top',
-    minHeight: 150,
-    marginBottom: 10,
-  },
-  charCountModal: {
-    textAlign: 'right',
-    color: '#999',
-    fontSize: 13,
-    marginBottom: 20,
-  },
-  saveButton: {
+    justifyContent: 'center',
+    borderRadius: 28,
     backgroundColor: '#FF0066',
-    paddingVertical: 18,
-    borderRadius: 25,
-    alignItems: 'center',
     shadowColor: '#FF0066',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 6,
   },
-  saveButtonDisabled: {
-    backgroundColor: '#CCC',
-    shadowOpacity: 0,
-  },
-  saveButtonText: {
+  nextButtonText: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
   },
 });
+
+
+
+
+
+
