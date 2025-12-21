@@ -485,7 +485,7 @@ import { useRouter } from "expo-router";
 import axios from "axios";
 
 // 🔔 PUSH NOTIFICATION HOOK
-import { usePushNotifications } from "../src/hooks/hooks.js";
+import { usePushNotifications } from "../src/hooks/hooks";
 // 👆 path agar alag ho to adjust kar lena
 
 const { width, height } = Dimensions.get("window");
@@ -512,7 +512,7 @@ export default function Index() {
 
     axios
       .post(
-        `${API_URL}/api/users/push-token`,
+        `${API_URL}/api/save-token`,
         { expoPushToken: expoPushToken.data },
         {
           headers: {
