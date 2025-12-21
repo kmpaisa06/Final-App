@@ -19,7 +19,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.kmpaisa.HeartHub" ,
+      "package": "com.kmpaisa.HeartHub",
       "googleServicesFile": "./android/app/google-services.json"
     },
     "web": {
@@ -44,6 +44,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "cd6ccee0-c150-4744-b106-a2adae1a8819"
+      }
     }
   }
 }
