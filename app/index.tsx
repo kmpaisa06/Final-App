@@ -499,6 +499,7 @@ export default function Index() {
 
   // 🔔 PUSH NOTIFICATION
   const { expoPushToken, notification } = usePushNotifications();
+  
 
   // 🔴 CHANGE THESE (IMPORTANT)
   const API_URL = "https://YOUR_BACKEND_URL"; // eg: https://hearthub-dating-app-1.onrender.com
@@ -685,3 +686,193 @@ export default function Index() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  gradientBackground: {
+    flex: 1,
+  },
+  decorativeCircle1: {
+    position: "absolute",
+    width: width * 0.7,
+    height: width * 0.7,
+    borderRadius: width * 0.35,
+    backgroundColor: "rgba(255, 27, 109, 0.08)",
+    top: -width * 0.3,
+    right: -width * 0.25,
+  },
+  decorativeCircle2: {
+    position: "absolute",
+    width: width * 0.6,
+    height: width * 0.6,
+    borderRadius: width * 0.3,
+    backgroundColor: "rgba(0, 0, 0, 0.03)",
+    bottom: height * 0.15,
+    left: -width * 0.25,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: width * 0.064,
+    paddingTop: height * 0.08,
+    paddingBottom: height * 0.049,
+    minHeight: height,
+  },
+  headerSection: {
+    alignItems: "center",
+    paddingTop: height * 0.025,
+    marginBottom: height * 0.025,
+  },
+  logoContainer: {
+    width: isSmallScreen ? 110 : isMediumScreen ? 125 : 140,
+    height: isSmallScreen ? 110 : isMediumScreen ? 125 : 140,
+    borderRadius: isSmallScreen ? 55 : isMediumScreen ? 62.5 : 70,
+    marginBottom: height * 0.025,
+    backgroundColor: "#FF1B6D",
+    shadowColor: "#FF1B6D",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 15,
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 10,
+  },
+  logoImage: {
+    width: "100%",
+    height: "100%",
+  },
+  title: {
+    fontSize: isSmallScreen ? 42 : isMediumScreen ? 48 : 54,
+    fontWeight: "900",
+    color: "#FF1B6D",
+    marginBottom: height * 0.012,
+    letterSpacing: 2,
+  },
+  subtitle: {
+    fontSize: isSmallScreen ? 14 : isMediumScreen ? 15 : 17,
+    color: "#000000",
+    fontWeight: "600",
+    letterSpacing: 1.5,
+    opacity: 0.6,
+  },
+  animationContainer: {
+    width: "100%",
+    height: isSmallScreen ? 140 : isMediumScreen ? 160 : 180,
+    marginBottom: height * 0.02,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lottieAnimation: {
+    width: width * 0.7,
+    height: isSmallScreen ? 140 : isMediumScreen ? 160 : 180,
+  },
+  mainContent: {
+    alignItems: "center",
+    paddingHorizontal: width * 0.027,
+    flex: 1,
+    justifyContent: "center",
+  },
+  tagline: {
+    fontSize: isSmallScreen ? 15 : isMediumScreen ? 16 : 18,
+    color: "#000000",
+    textAlign: "center",
+    lineHeight: isSmallScreen ? 22 : isMediumScreen ? 25 : 28,
+    marginBottom: height * 0.04,
+    fontWeight: "500",
+    paddingHorizontal: width * 0.04,
+    opacity: 0.7,
+  },
+  featureContainer: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    width: "100%",
+    paddingHorizontal: width * 0.013,
+    marginBottom: height * 0.02,
+  },
+  featureItem: {
+    alignItems: "center",
+    flex: 1,
+  },
+  featureIconContainer: {
+    width: isSmallScreen ? 56 : isMediumScreen ? 62 : 68,
+    height: isSmallScreen ? 56 : isMediumScreen ? 62 : 68,
+    borderRadius: isSmallScreen ? 28 : isMediumScreen ? 31 : 34,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: height * 0.012,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 8,
+    borderWidth: 2,
+    borderColor: "#FF1B6D",
+  },
+  featureIcon: {
+    fontSize: isSmallScreen ? 28 : isMediumScreen ? 30 : 32,
+  },
+  featureText: {
+    fontSize: isSmallScreen ? 11 : isMediumScreen ? 12 : 13,
+    color: "#000000",
+    fontWeight: "600",
+    textAlign: "center",
+    opacity: 0.8,
+  },
+  buttonContainer: {
+    width: "100%",
+    paddingTop: height * 0.02,
+  },
+  primaryButton: {
+    borderRadius: 30,
+    marginBottom: height * 0.017,
+    shadowColor: "#FF1B6D",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 10,
+    overflow: "hidden",
+    backgroundColor: "#FF1B6D",
+  },
+  primaryButtonGradient: {
+    paddingVertical: isSmallScreen ? 16 : isMediumScreen ? 18 : 20,
+    paddingHorizontal: width * 0.053,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FF1B6D",
+  },
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: isSmallScreen ? 17 : isMediumScreen ? 18 : 19,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  secondaryButton: {
+    marginBottom: height * 0.022,
+    alignItems: "center",
+    borderRadius: 30,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "#FF1B6D",
+    backgroundColor: "#FFFFFF",
+  },
+  secondaryButtonText: {
+    color: "#FF1B6D",
+    fontSize: isSmallScreen ? 15 : isMediumScreen ? 16 : 17,
+    fontWeight: "700",
+  },
+  termsText: {
+    color: "#000000",
+    fontSize: isSmallScreen ? 10 : isMediumScreen ? 11 : 12,
+    textAlign: "center",
+    paddingHorizontal: width * 0.053,
+    lineHeight: isSmallScreen ? 16 : isMediumScreen ? 18 : 20,
+    opacity: 0.5,
+  },
+});
