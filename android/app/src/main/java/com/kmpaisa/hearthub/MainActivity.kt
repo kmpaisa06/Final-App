@@ -1,4 +1,4 @@
-package com.kmpaisa.HeartHub
+package com.kmpaisa.hearthub
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

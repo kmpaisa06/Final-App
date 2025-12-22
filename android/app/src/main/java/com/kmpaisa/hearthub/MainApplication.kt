@@ -1,4 +1,4 @@
-package com.kmpaisa.HeartHub
+package com.kmpaisa.hearthub
 
 import android.app.Application
 import android.content.res.Configuration
