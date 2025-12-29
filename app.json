@@ -62,7 +62,6 @@
 {
   "expo": {
     "name": "HeartHub",
-    // "slug": "hearthub",
     "slug": "HeartHub" ,
 
     "version": "1.0.0",
@@ -79,7 +78,7 @@
 
     "android": {
       "package": "com.kmpaisa.hearthub",
-      "googleServicesFile": "./android/app/google-services.json",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#E6F4FE"

@@ -7,7 +7,7 @@ export interface NotificationBannerData {
   id: string;
   title: string;
   message: string;
-  type?: 'like' | 'info' | 'warning';
+  type?: 'like' | 'info' | 'warning' | 'visit' | 'match' | 'premium';
   avatar?: string;
   duration?: number;
 }
@@ -21,6 +21,9 @@ const TYPE_COLORS: Record<string, { from: string; to: string }> = {
   like: { from: '#FF6B9D', to: '#C06C84' },
   info: { from: '#6366F1', to: '#8B5CF6' },
   warning: { from: '#F97316', to: '#FB923C' },
+  visit: { from: '#22C55E', to: '#4ADE80' },
+  match: { from: '#F43F5E', to: '#FB7185' },
+  premium: { from: '#F59E0B', to: '#FBBF24' },
 };
 
 export default function InAppNotificationBanner({ notification, onHide }: NotificationBannerProps) {
@@ -82,7 +85,7 @@ export default function InAppNotificationBanner({ notification, onHide }: Notifi
     return null;
   }
 
-  const palette = TYPE_COLORS[notification.type || 'info'];
+  const palette = TYPE_COLORS[notification.type || 'info'] ?? TYPE_COLORS.info;
 
   return (
     <Animated.View

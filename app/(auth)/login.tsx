@@ -558,7 +558,9 @@ import {
   View
 } from 'react-native';
 
-const API_BASE_URL = 'https://hearthub-dating-app-1.onrender.com';
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  'https://hearthub-dating-app-1.onrender.com';
 const { width, height } = Dimensions.get('window');
 const isSmallScreen = height < 700;
 const isMediumScreen = height >= 700 && height < 850;
@@ -707,6 +709,8 @@ export default function Login() {
         await AsyncStorage.setItem('adminToken', response.data.token);
         await AsyncStorage.setItem('isAdmin', 'true');
         await AsyncStorage.setItem('admin', JSON.stringify(response.data.user));
+        const savedAdminToken = await AsyncStorage.getItem('adminToken');
+        console.log('✅ Admin token saved?', !!savedAdminToken);
         
         setSuccess('Admin login successful!');
         Alert.alert('Success', 'Admin login successful!');
@@ -718,6 +722,8 @@ export default function Login() {
         await AsyncStorage.setItem('isLoggedIn', 'true');
         await AsyncStorage.setItem('user', JSON.stringify(user));
         await AsyncStorage.setItem('userId', user._id);
+        const savedToken = await AsyncStorage.getItem('userToken');
+        console.log('✅ User token saved?', !!savedToken);
 
         setSuccess('Login successful!');
         

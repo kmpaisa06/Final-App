@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "869409786728",
-    "project_id": "expopushnotificztion",
-    "storage_bucket": "expopushnotificztion.firebasestorage.app"
+    "project_number": "531466553786",
+    "project_id": "push-notification-b8b25",
+    "storage_bucket": "push-notification-b8b25.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:869409786728:android:9f77163d6da7e856b6e4dd",
+        "mobilesdk_app_id": "1:531466553786:android:5545e93e415c00a9f4b583",
         "android_client_info": {
-          "package_name": "com.kmpaisa.Notification"
+          "package_name": "com.kmpaisa.hearthub"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAWZIh9U6N7DOQpOEyGyS3oseB-y1H_je0"
+          "current_key": "AIzaSyDuHkYPZ5LPKi6ZKfeQsfxsIuKCapi0Hfc"
         }
       ],
       "services": {
